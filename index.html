@@ -95,6 +95,19 @@ h2{font-size:17px;margin:0 0 10px}
 .dia button.on .r{color:#050506b0}
 .opts{display:flex;flex-wrap:wrap;gap:10px 18px;margin-top:14px;padding-top:12px;border-top:1px solid var(--ln)}
 .note{font-size:13px;color:var(--mu);margin-top:8px}
+.cofw{margin-top:16px;padding-top:14px;border-top:1px solid var(--ln)}
+#cof{width:100%;max-width:380px;display:block;margin:4px auto 0}
+#cof .seg path{fill:#141417;stroke:#000;stroke-width:1.5;transition:fill .12s}
+#cof .seg text{fill:#7d7f88;text-anchor:middle;dominant-baseline:central;font-family:"Barlow Condensed",sans-serif;font-weight:600;pointer-events:none}
+#cof .maj,#cof .min{cursor:pointer}
+#cof .seg:hover path{fill:#202024}
+#cof .seg.dia path{fill:#123230}
+#cof .seg.dia text{fill:#e6fbf9}
+#cof .seg.key path{stroke:var(--ac);stroke-width:2.5}
+#cof .seg.now path{fill:var(--ac)}#cof .seg.now text{fill:#001a18}
+#cof .hub{fill:#050506;stroke:#000;stroke-width:2}
+#cof .hubt{fill:var(--ac);font:600 26px "Barlow Condensed",sans-serif;text-anchor:middle;dominant-baseline:central}
+#cof .hubs{fill:#8d8f98;font:500 10px Barlow,sans-serif;text-anchor:middle;dominant-baseline:central}
 </style>
 <section class="card">
   <h2>Toonsoort &amp; toonladder</h2>
@@ -115,6 +128,11 @@ h2{font-size:17px;margin:0 0 10px}
     <label class="tg"><input type="checkbox" id="optScale" checked> Toonladder op klavier</label>
     <label class="tg"><input type="checkbox" id="optSnd"> Geluid bij MIDI</label>
     <label class="ctl">Klavier <select id="rangeSel"><option value="88">88 toetsen</option><option value="61">61 toetsen</option><option value="49">49 toetsen</option></select></label>
+  </div>
+  <div class="cofw">
+    <h2>Kwintencirkel</h2>
+    <svg id="cof" viewBox="0 0 320 320" role="img" aria-label="Kwintencirkel"></svg>
+    <div class="note">Klik een majeur- of mineurtoonsoort om hem te kiezen. Gekleurd: de akkoorden in je toonsoort. Fel: wat je nu speelt.</div>
   </div>
 </section>
 </main>
@@ -326,12 +344,41 @@ const drawScale=()=>{
     $('dia').innerHTML=diaList.map((d,i)=>`<button data-d="${i}" style="--c:${PAD[i]}"><span class="r">${d.r&&d.r.type==='chord'?esc(roman(d.r)):'?'}</span><span class="c">${esc(symbolOf(d.r))}</span></button>`).join('');
     $('diaNote').textContent='Klik om te beluisteren, hover om op het klavier te zien.';
   }else{$('dia').innerHTML='';$('diaNote').textContent='Diatonische akkoorden worden getoond voor toonladders met 7 tonen.'}
-  buildKbIfNeeded();sched();
+  buildKbIfNeeded();drawCof();sched();
 };
+/* ---------- kwintencirkel ---------- */
+const COF_MAJ=['C','G','D','A','E','B','F♯','D♭','A♭','E♭','B♭','F'];
+const COF_MIN=['A','E','B','F♯','C♯','G♯','E♭','B♭','F','C','G','D'];
+const COF_DIM=['B°','F♯°','C♯°','G♯°','D♯°','A♯°','E♯°','C°','G°','D°','A°','E°'];
+const RINGS=[['maj',114,156,0,18,COF_MAJ],['min',78,114,9,14,COF_MIN.map(n=>n+'m')],['dim',50,78,11,11,COF_DIM]];
+const cofArc=(r0,r1,a,b)=>{const P=(r,t)=>(160+r*Math.cos(t)).toFixed(2)+' '+(160+r*Math.sin(t)).toFixed(2);
+  return `M${P(r1,a)}A${r1} ${r1} 0 0 1 ${P(r1,b)}L${P(r0,b)}A${r0} ${r0} 0 0 0 ${P(r0,a)}Z`};
+const buildCof=()=>{let h='';
+  RINGS.forEach(([ring,r0,r1,o,fs,L])=>{for(let i=0;i<12;i++){const a=(i*30-105)*Math.PI/180,b=a+Math.PI/6,m=(a+b)/2,rm=(r0+r1)/2,pc=(i*7+o)%12;
+    h+=`<g class="seg ${ring}" data-ring="${ring}" data-i="${i}" data-pc="${pc}"><path d="${cofArc(r0,r1,a,b)}"/><text x="${(160+rm*Math.cos(m)).toFixed(1)}" y="${(160+rm*Math.sin(m)).toFixed(1)}" font-size="${fs}">${L[i]}</text></g>`}});
+  h+='<circle class="hub" cx="160" cy="160" r="48"/><text class="hubt" id="cofKey" x="160" y="152"></text><text class="hubs" id="cofSub" x="160" y="176"></text>';
+  $('cof').innerHTML=h};
+const ringOf=t=>{const L=t.labels;if(t.s==='dim'||t.s==='dim7'||t.s==='m7♭5')return'dim';if(L.includes('b3')&&!L.includes('3'))return'min';if(L.includes('3'))return'maj';return''};
+const drawCof=()=>{
+  const dia=new Set();
+  if(K.iv.length===7)for(let i=0;i<7;i++){const n=[0,2,4].map(j=>{const k=i+j;return 48+K.kpc+K.iv[k%7]+12*Math.floor(k/7)});const r=detect(n);if(r&&r.type==='chord')dia.add(ringOf(r.t)+':'+r.root)}
+  const minorKey=K.iv.includes(3)&&!K.iv.includes(4);
+  $('cof').querySelectorAll('.seg').forEach(g=>{const ring=g.dataset.ring,pc=+g.dataset.pc;
+    g.classList.toggle('dia',dia.has(ring+':'+pc));
+    g.classList.toggle('key',pc===K.kpc&&ring===(minorKey?'min':'maj'))});
+  $('cofKey').textContent=K.kn+(minorKey?'m':'');
+  $('cofSub').textContent=SCALES[S.scale][0].replace(/\s*\(.*\)/,'').toLowerCase();
+};
+const updateCof=r=>{const want=r&&r.type==='chord'?ringOf(r.t)+':'+r.root:'';
+  $('cof').querySelectorAll('.seg').forEach(g=>g.classList.toggle('now',want===g.dataset.ring+':'+g.dataset.pc))};
+$('cof').addEventListener('click',e=>{const g=e.target.closest('.seg');if(!g||g.dataset.ring==='dim')return;
+  const i=+g.dataset.i,maj=g.dataset.ring==='maj',name=(maj?COF_MAJ:COF_MIN)[i];
+  S.key=KEYS.findIndex(k=>k[0]===name);S.scale=maj?0:1;$('keySel').value=S.key;$('scaleSel').value=S.scale;save();drawScale()});
+buildCof();
 let builtRange='';const buildKbIfNeeded=()=>{if(builtRange!==S.range){builtRange=S.range;buildKb()}};
 const markDia=r=>{const pcs=new Set(activeNotes().map(n=>n%12));
   [...$('dia').children].forEach((b,i)=>{const d=diaList[i];b.classList.toggle('on',!!r&&d.pcs.size===pcs.size&&[...pcs].every(p=>d.pcs.has(p)))});
-  [...$('scaleNotes').children].forEach(s=>s.classList.toggle('hit',pcs.has(+s.dataset.pc)))};
+  [...$('scaleNotes').children].forEach(s=>s.classList.toggle('hit',pcs.has(+s.dataset.pc)));updateCof(r)};
 $('dia').addEventListener('click',e=>{const b=e.target.closest('button');if(b)audition(diaList[+b.dataset.d].n)});
 $('dia').addEventListener('mouseover',e=>{const b=e.target.closest('button');if(b){preview=new Set(diaList[+b.dataset.d].n);drawKeys()}});
 $('dia').addEventListener('mouseleave',()=>{preview=new Set();drawKeys()});
