@@ -16,6 +16,8 @@ h1,h2,.sym{font-family:"Barlow Condensed",Barlow,sans-serif}
 select,button{font:inherit;color:var(--ink);background:linear-gradient(#1f1f23,#161619);border:1px solid var(--ln);border-radius:6px;padding:8px 10px;min-height:40px;box-shadow:inset 0 1px 0 #ffffff0d,0 1px 2px #0008}
 button{cursor:pointer}button:hover{border-color:#3d3d44}button:active{transform:translateY(1px)}
 :focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+body::before,body::after{content:"";position:fixed;top:0;bottom:0;width:9px;background:repeating-linear-gradient(0deg,#0000 0 6px,#00000022 6px 7px,#0000 7px 15px,#ffffff0a 15px 16px),linear-gradient(90deg,#4a2c18,#7b5232 45%,#5e3c22 70%,#3d2414);z-index:5;pointer-events:none;box-shadow:inset -1px 0 0 #0007}
+body::before{left:0}body::after{right:0;transform:scaleX(-1)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -48,16 +50,18 @@ main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px;
 .screen{background:var(--scr);border-radius:8px;padding:16px 18px;box-shadow:inset 0 0 0 1px #000,inset 0 2px 12px #000,0 0 0 4px #1c1c20,0 0 0 5px #000}
 .sym{font-size:clamp(64px,10vw,120px);font-weight:600;line-height:1;margin:4px 0 10px;color:var(--ac);word-break:break-word;text-shadow:0 0 18px #00e5d466}
 .sym.idle{color:#1e3634;text-shadow:none}
-.full{font-size:19px;font-weight:600}
-.meta{color:var(--mu);margin-top:4px;display:flex;flex-wrap:wrap;gap:6px 14px}
+.full{font-size:19px;font-weight:600;height:2.6em;overflow:hidden}
+.meta{color:var(--mu);margin-top:4px;display:flex;flex-wrap:wrap;gap:6px 14px;height:1.7em;overflow:hidden}
+#tbl{height:262px;overflow-y:auto}
+.sym{height:1.05em;overflow:hidden;white-space:nowrap}
 .rn{display:inline-block;border:1px solid var(--ac);border-radius:4px;padding:0 8px;color:var(--ac);font-family:"Barlow Condensed";font-weight:600;font-size:16px}
 table{width:100%;border-collapse:collapse;margin-top:16px;font-size:14px}
 th{text-align:left;color:var(--mu);font-weight:400;font-size:12px;padding:6px 8px;border-bottom:1px solid var(--ln)}
 td{padding:7px 8px;border-bottom:1px solid #16181b}
 td.n{font-family:"Barlow Condensed";font-weight:600;font-size:19px}
 .in{color:var(--ac)}.oo{color:var(--out)}
-.played{margin-top:12px;color:var(--mu);font-size:13px}
-.hist{display:flex;gap:6px;flex-wrap:wrap;margin-top:14px;min-height:36px}
+.played{margin-top:12px;color:var(--mu);font-size:13px;height:1.5em;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.hist{display:flex;gap:6px;flex-wrap:wrap;margin-top:14px;height:76px;overflow:hidden;align-content:flex-start}
 .hist button{min-height:34px;padding:4px 10px;font-family:"Barlow Condensed";font-weight:600;font-size:16px}
 .hl{font-size:12px;color:var(--mu);margin-top:16px}
 </style>
@@ -118,7 +122,8 @@ h2{font-size:17px;margin:0 0 10px}
 <style>
 .kbw{padding:0 20px 20px;max-width:1400px;margin:0 auto}
 .kbh{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;color:var(--mu);font-size:13px;flex-wrap:wrap;gap:8px}
-.kb{position:relative;height:clamp(110px,16vw,170px);user-select:none;touch-action:manipulation;background:#000;border-radius:0 0 6px 6px;overflow:hidden;border-top:6px solid #0a0a0b;box-shadow:0 0 0 10px #121214,0 0 0 11px #000,0 12px 30px #000a;margin:10px 11px 0}
+.deck{padding:12px 30px 0;border-radius:8px;background:repeating-linear-gradient(0deg,#0000 0 6px,#00000022 6px 7px,#0000 7px 15px,#ffffff0a 15px 16px),linear-gradient(90deg,#4a2c18,#7b5232 45%,#5e3c22 70%,#3d2414) left/30px 100% no-repeat,repeating-linear-gradient(0deg,#0000 0 6px,#00000022 6px 7px,#0000 7px 15px,#ffffff0a 15px 16px),linear-gradient(90deg,#4a2c18,#7b5232 45%,#5e3c22 70%,#3d2414) right/30px 100% no-repeat,linear-gradient(#18181b,#101012);box-shadow:inset 0 1px 0 #ffffff0d,0 0 0 1px #000,0 12px 30px #000a}
+.kb{position:relative;height:clamp(110px,16vw,170px);user-select:none;touch-action:manipulation;background:#000;border-radius:0 0 4px 4px;overflow:hidden;border-top:6px solid #0a0a0b;box-shadow:0 0 0 1px #000}
 .k{position:absolute;top:0;cursor:pointer;display:flex;align-items:flex-end;justify-content:center;font-size:10px;font-weight:600;padding-bottom:5px}
 .w{height:100%;background:linear-gradient(#e9e9ec,#fbfbfc 85%,#dcdce0);border-right:1px solid #8f9096;color:#6f7078;border-radius:0 0 4px 4px}
 .b{height:62%;background:linear-gradient(#2a2a2e,#0d0d0f);z-index:2;color:#9a9ba3;border-radius:0 0 3px 3px;box-shadow:inset 0 -4px 0 #000,0 2px 3px #0008}
@@ -130,7 +135,7 @@ h2{font-size:17px;margin:0 0 10px}
 </style>
 <div class="kbw">
   <div class="kbh"><span>Klik toetsen aan/uit om akkoorden met de muis te bouwen. Esc wist.</span><button id="clr">Wissen</button></div>
-  <div class="kb" id="kb"></div>
+  <div class="deck"><div class="kb" id="kb"></div></div>
 </div>
 
 <script>
@@ -241,8 +246,8 @@ const render=()=>{
   const sym=$('sym'),full=$('full'),meta=$('meta'),tbl=$('tbl');
   $('played').textContent=notes.length?'Gespeeld: '+notes.map(n=>nm(n%12)+(Math.floor(n/12)-1)).join(' '):'';
   setTray(r?symbolOf(r):'—');
-  if(!r){sym.textContent='—';sym.className='sym idle';full.textContent='Speel een akkoord op je keyboard of klik op de toetsen hieronder';meta.innerHTML='';tbl.innerHTML='';lastSym='';drawKeys();markDia(null);return}
-  sym.className='sym';const s=symbolOf(r);sym.textContent=s;
+  if(!r){sym.textContent='—';sym.style.fontSize='';sym.className='sym idle';full.textContent='Speel een akkoord op je keyboard of klik op de toetsen hieronder';meta.innerHTML='';tbl.innerHTML='';lastSym='';drawKeys();markDia(null);return}
+  sym.className='sym';const s=symbolOf(r);sym.textContent=s;sym.style.fontSize=s.length>9?'clamp(40px,5.5vw,72px)':s.length>6?'clamp(52px,7.5vw,96px)':'';
   let rows=[],m='';
   const row=(n,lbl,iname,pc)=>{const inS=K.set.has(pc);return `<tr><td class="n">${esc(n)}</td><td>${esc(lbl)} <span style="color:var(--mu)">${esc(iname)}</span></td><td class="${inS?'in':'oo'}">${esc(degLbl(pc))} ${inS?'✓':'✕'}</td></tr>`};
   if(r.type==='note'){full.textContent='Losse noot';rows.push(row(nm(r.root),'1','',r.root))}
