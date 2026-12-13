@@ -99,11 +99,12 @@ h2{font-size:17px;margin:0 0 10px}
 #cof{width:100%;max-width:380px;display:block;margin:4px auto 0}
 #cof .seg path{fill:#141417;stroke:#000;stroke-width:1.5;transition:fill .12s}
 #cof .seg text{fill:#7d7f88;text-anchor:middle;dominant-baseline:central;font-family:"Barlow Condensed",sans-serif;font-weight:600;pointer-events:none}
-#cof .maj,#cof .min{cursor:pointer}
+#cof .seg{cursor:pointer;user-select:none}
 #cof .seg:hover path{fill:#202024}
 #cof .seg.dia path{fill:#123230}
 #cof .seg.dia text{fill:#e6fbf9}
 #cof .seg.key path{stroke:var(--ac);stroke-width:2.5}
+#cof .seg.sel path{fill:#8a7bff}#cof .seg.sel text{fill:#0c0820}
 #cof .seg.now path{fill:var(--ac)}#cof .seg.now text{fill:#001a18}
 #cof .hub{fill:#050506;stroke:#000;stroke-width:2}
 #cof .hubt{fill:var(--ac);font:600 26px "Barlow Condensed",sans-serif;text-anchor:middle;dominant-baseline:central}
@@ -132,7 +133,7 @@ h2{font-size:17px;margin:0 0 10px}
   <div class="cofw">
     <h2>Kwintencirkel</h2>
     <svg id="cof" viewBox="0 0 320 320" role="img" aria-label="Kwintencirkel"></svg>
-    <div class="note">Klik een majeur- of mineurtoonsoort om hem te kiezen. Gekleurd: de akkoorden in je toonsoort. Fel: wat je nu speelt.</div>
+    <div class="note">Klik een akkoord om het te horen en op het klavier te zien (nog eens klikken of Esc haalt het weg). Dubbelklik een majeur- of mineurvak om die toonsoort te kiezen. Gekleurd: akkoorden in je toonsoort. Cyaan: wat je nu speelt.</div>
   </div>
 </section>
 </main>
@@ -313,7 +314,7 @@ const drawKeys=()=>{
 };
 $('kb').addEventListener('pointerdown',e=>{const el=e.target.closest('.k');if(!el)return;const m=+el.dataset.m;
   if(latch.has(m))latch.delete(m);else{latch.add(m);pluck([m],.9)}sched()});
-const clear=()=>{latch.clear();held.clear();sust.clear();sched()};
+const clear=()=>{latch.clear();held.clear();sust.clear();preview=new Set();cofSel(null);sched()};
 $('clr').onclick=clear;addEventListener('keydown',e=>{if(e.key==='Escape')clear()});
 
 /* ---------- geluid ---------- */
@@ -371,8 +372,17 @@ const drawCof=()=>{
 };
 const updateCof=r=>{const want=r&&r.type==='chord'?ringOf(r.t)+':'+r.root:'';
   $('cof').querySelectorAll('.seg').forEach(g=>g.classList.toggle('now',want===g.dataset.ring+':'+g.dataset.pc))};
-$('cof').addEventListener('click',e=>{const g=e.target.closest('.seg');if(!g||g.dataset.ring==='dim')return;
+var cofPv=null;
+function cofSel(g){$('cof').querySelectorAll('.seg.sel').forEach(x=>x.classList.remove('sel'));if(g)g.classList.add('sel')}
+const TRI={maj:[0,4,7],min:[0,3,7],dim:[0,3,6]};
+$('cof').addEventListener('click',e=>{const g=e.target.closest('.seg');if(!g)return;
+  const key=g.dataset.ring+g.dataset.i;clearTimeout(pvTimer);
+  if(cofPv&&cofPv.key===key){cofPv=null;cofSel(null);preview=new Set();drawKeys();return}
+  const root=48+(+g.dataset.pc),n=TRI[g.dataset.ring].map(x=>root+x);
+  cofPv={key,n};cofSel(g);preview=new Set(n);drawKeys();pluck(n,1.3)});
+$('cof').addEventListener('dblclick',e=>{const g=e.target.closest('.seg');if(!g||g.dataset.ring==='dim')return;
   const i=+g.dataset.i,maj=g.dataset.ring==='maj',name=(maj?COF_MAJ:COF_MIN)[i];
+  cofPv=null;cofSel(null);preview=new Set();
   S.key=KEYS.findIndex(k=>k[0]===name);S.scale=maj?0:1;$('keySel').value=S.key;$('scaleSel').value=S.scale;save();drawScale()});
 buildCof();
 let builtRange='';const buildKbIfNeeded=()=>{if(builtRange!==S.range){builtRange=S.range;buildKb()}};
@@ -381,7 +391,7 @@ const markDia=r=>{const pcs=new Set(activeNotes().map(n=>n%12));
   [...$('scaleNotes').children].forEach(s=>s.classList.toggle('hit',pcs.has(+s.dataset.pc)));updateCof(r)};
 $('dia').addEventListener('click',e=>{const b=e.target.closest('button');if(b)audition(diaList[+b.dataset.d].n)});
 $('dia').addEventListener('mouseover',e=>{const b=e.target.closest('button');if(b){preview=new Set(diaList[+b.dataset.d].n);drawKeys()}});
-$('dia').addEventListener('mouseleave',()=>{preview=new Set();drawKeys()});
+$('dia').addEventListener('mouseleave',()=>{preview=new Set(cofPv?cofPv.n:[]);drawKeys()});
 $('playScale').onclick=()=>{const n=K.iv.map(x=>60+K.kpc+x);n.push(72+K.kpc);audition(n,220)};
 const bind=(id,k,ev='change',fn)=>{const el=$(id);if(el.type==='checkbox')el.checked=S[k];else el.value=S[k];
   el.addEventListener(ev,()=>{S[k]=el.type==='checkbox'?el.checked:(isNaN(+el.value)||k==='range'||k==='input'||k==='thru'?el.value:+el.value);save();fn?fn():sched()})};
