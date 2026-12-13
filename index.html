@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Akkoordwacht</title>
+<meta name="claude:search" content="Akkoordwacht is a browser tool that reads a MIDI keyboard and names the chord being played, with inversion, intervals and scale degrees. It shows an 88-key on-screen piano, a key and scale picker with over 35 scales and modes, and clickable diatonic chords. Dark stage-like look with amber highlights. Similar to a chord detector or chord finder app.">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions": ["menu-bar"]}</script>
+<link rel="preconnect"href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0d1016;--p:#151a23;--p2:#1c2230;--ln:#2a3242;--ink:#eef1f6;--mu:#8c96aa;--ac:#ffb43a;--out:#ff6b8a;--sc:#2b3a55;--kr:#ffb43a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.sym{font-family:"Space Grotesk",Inter,sans-serif}
+select,button{font:inherit;color:var(--ink);background:var(--p2);border:1px solid var(--ln);border-radius:8px;padding:8px 10px;min-height:40px}
+button{cursor:pointer}button:hover{border-color:#46506a}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:12px 20px;border-bottom:1px solid var(--ln)}
+header h1{font-size:20px;margin:0 auto 0 0;letter-spacing:.2px}
+header h1 b{color:var(--ac)}
+.st{display:flex;gap:8px;align-items:center;color:var(--mu);font-size:13px}
+.dot{width:9px;height:9px;border-radius:50%;background:#555}.dot.on{background:#4ade80;box-shadow:0 0 8px #4ade80}
+.ctl{display:flex;gap:6px;align-items:center;color:var(--mu);font-size:13px}
+.tg{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--mu);cursor:pointer}
+.tg input{accent-color:var(--ac);width:16px;height:16px}
+#warn{display:none;background:#3a2a10;color:#ffd48a;padding:10px 20px;font-size:14px}
+</style>
+<header>
+  <h1>Akkoord<b>wacht</b></h1>
+  <div class="st"><span class="dot" id="dot"></span><span id="mst">MIDI niet verbonden</span></div>
+  <label class="ctl">Ingang <select id="inSel"><option value="all">Alle ingangen</option></select></label>
+  <label class="ctl">MIDI-thru <select id="outSel"><option value="">Uit</option></select></label>
+  <button id="conBtn">MIDI verbinden</button>
+  <button id="deskBtn" hidden></button>
+</header>
+<div id="warn"></div>
+
+<style>
+main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px;padding:16px 20px;max-width:1400px;margin:0 auto}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--p);border:1px solid var(--ln);border-radius:14px;padding:18px}
+.sym{font-size:clamp(56px,9vw,104px);font-weight:700;line-height:1;margin:4px 0 10px;color:var(--ac);word-break:break-word}
+.sym.idle{color:#3a4458}
+.full{font-size:19px;font-weight:600}
+.meta{color:var(--mu);margin-top:4px;display:flex;flex-wrap:wrap;gap:6px 14px}
+.rn{display:inline-block;background:var(--p2);border:1px solid var(--ln);border-radius:6px;padding:1px 8px;color:var(--ink);font-family:"Space Grotesk";font-weight:700}
+table{width:100%;border-collapse:collapse;margin-top:16px;font-size:14px}
+th{text-align:left;color:var(--mu);font-weight:400;font-size:12px;padding:6px 8px;border-bottom:1px solid var(--ln)}
+td{padding:7px 8px;border-bottom:1px solid #1f2633}
+td.n{font-family:"Space Grotesk";font-weight:700;font-size:17px}
+.in{color:#7ee2a8}.oo{color:var(--out)}
+.played{margin-top:12px;color:var(--mu);font-size:13px}
+.hist{display:flex;gap:6px;flex-wrap:wrap;margin-top:14px;min-height:36px}
+.hist button{min-height:34px;padding:4px 10px;font-family:"Space Grotesk";font-weight:700}
+.hl{font-size:12px;color:var(--mu);margin-top:16px}
+</style>
+<main>
+<section class="card" aria-live="polite">
+  <div class="sym idle" id="sym">—</div>
+  <div class="full" id="full">Speel een akkoord op je keyboard of klik op de toetsen hieronder</div>
+  <div class="meta" id="meta"></div>
+  <div id="tbl"></div>
+  <div class="played" id="played"></div>
+  <div class="hl">Geschiedenis (klik om te beluisteren)</div>
+  <div class="hist" id="hist"></div>
+</section>
+
+<style>
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row select{flex:1 1 140px}
+h2{font-size:17px;margin:0 0 10px}
+.sn{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.sn span{background:var(--sc);border-radius:6px;padding:3px 9px;font-family:"Space Grotesk";font-weight:700}
+.sn span.r{background:var(--kr);color:#1a1205}
+.sn span.hit{outline:2px solid #7ee2a8}
+.dia{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px;margin-top:10px}
+.dia button{display:flex;flex-direction:column;align-items:center;padding:8px 4px;min-height:60px}
+.dia .r{font-size:12px;color:var(--mu)}
+.dia .c{font-family:"Space Grotesk";font-weight:700;font-size:17px}
+.dia button.on{border-color:var(--ac);background:#2c2414}
+.opts{display:flex;flex-wrap:wrap;gap:10px 18px;margin-top:14px;padding-top:12px;border-top:1px solid var(--ln)}
+.note{font-size:13px;color:var(--mu);margin-top:8px}
+</style>
+<section class="card">
+  <h2>Toonsoort &amp; toonladder</h2>
+  <div class="row">
+    <select id="keySel" aria-label="Grondtoon"></select>
+    <select id="scaleSel" aria-label="Toonladder"></select>
+    <button id="playScale">▶ Toonladder</button>
+  </div>
+  <div class="sn" id="scaleNotes"></div>
+  <div class="row" style="justify-content:space-between">
+    <h2 style="margin:6px 0 0">Diatonische akkoorden</h2>
+    <label class="tg"><input type="checkbox" id="sev"> Septiemakkoorden</label>
+  </div>
+  <div class="dia" id="dia"></div>
+  <div class="note" id="diaNote"></div>
+  <div class="opts">
+    <label class="tg"><input type="checkbox" id="optSus" checked> Sustainpedaal meenemen</label>
+    <label class="tg"><input type="checkbox" id="optScale" checked> Toonladder op klavier</label>
+    <label class="tg"><input type="checkbox" id="optSnd"> Geluid bij MIDI</label>
+    <label class="ctl">Klavier <select id="rangeSel"><option value="88">88 toetsen</option><option value="61">61 toetsen</option><option value="49">49 toetsen</option></select></label>
+  </div>
+</section>
+</main>
+
+<style>
+.kbw{padding:0 20px 20px;max-width:1400px;margin:0 auto}
+.kbh{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;color:var(--mu);font-size:13px;flex-wrap:wrap;gap:8px}
+.kb{position:relative;height:clamp(110px,16vw,170px);user-select:none;touch-action:manipulation;background:#000;border-radius:8px;overflow:hidden}
+.k{position:absolute;top:0;cursor:pointer;display:flex;align-items:flex-end;justify-content:center;font-size:10px;font-weight:600;padding-bottom:5px}
+.w{height:100%;background:#eceff4;border-right:1px solid #9aa3b2;color:#6b7385;border-radius:0 0 4px 4px}
+.b{height:62%;background:#1a1e27;z-index:2;color:#9aa3b2;border-radius:0 0 3px 3px;box-shadow:inset 0 -3px 0 #0006}
+.w.sc{background:#d3def0}.b.sc{background:#33476b}
+.w.kr{box-shadow:inset 0 -6px 0 var(--kr)}.b.kr{box-shadow:inset 0 -5px 0 var(--kr)}
+.k.on{background:var(--ac)!important;color:#1a1205}
+.k.on.ou{background:var(--out)!important;color:#2a0510}
+.k.pv{background:#5cc8ff!important;color:#00151f}
+</style>
+<div class="kbw">
+  <div class="kbh"><span>Klik toetsen aan/uit om akkoorden met de muis te bouwen. Esc wist.</span><button id="clr">Wissen</button></div>
+  <div class="kb" id="kb"></div>
+</div>
+
+<script>
+{
+/* ---------- theorie ---------- */
+const LET=['C','D','E','F','G','A','B'],LPC=[0,2,4,5,7,9,11];
+const ACC={'-2':'𝄫','-1':'♭','0':'','1':'♯','2':'𝄪'};
+const spellL=(pc,li)=>{let d=((pc-LPC[li])%12+12)%12;if(d>6)d-=12;return LET[li]+(ACC[d]??'?')};
+const SH=[0,0,1,1,2,3,3,4,4,5,5,6],FL=[0,1,1,2,2,3,4,4,5,5,6,6],MX=[0,1,1,2,2,3,3,4,5,5,6,6];
+const semi=l=>{const m=l.match(/^(bb|b|#)?(\d+)$/),n=+m[2];const a=m[1]==='bb'?-2:m[1]==='b'?-1:m[1]==='#'?1:0;return (LPC[(n-1)%7]+a+12)%12};
+const off=l=>(parseInt(l.replace(/\D/g,''))-1)%7;
+const pl=l=>l.replace('bb','𝄫').replace('b','♭').replace('#','♯');
+const INAME={'1':'grondtoon','b2':'kleine secunde','2':'grote secunde','b3':'kleine terts','3':'grote terts','4':'reine kwart','b5':'verminderde kwint','5':'reine kwint','#5':'overmatige kwint','6':'grote sext','bb7':'verminderde septiem','b7':'kleine septiem','7':'grote septiem','b9':'kleine none','9':'none','#9':'overmatige none','11':'undecime','#11':'overmatige undecime','b13':'kleine tredecime','13':'tredecime'};
+const IVN=['prime','kleine secunde','grote secunde','kleine terts','grote terts','reine kwart','tritonus','reine kwint','kleine sext','grote sext','kleine septiem','grote septiem'];
+const CHL=['1','b2','2','b3','3','4','#4','5','b6','6','b7','7'];
+const T=[
+['','majeur','1 3 5'],['m','mineur','1 b3 5'],['7','dominant septiem','1 3 5 b7'],['maj7','grote septiem','1 3 5 7'],
+['m7','mineur septiem','1 b3 5 b7'],['sus4','sus4','1 4 5'],['sus2','sus2','1 2 5'],['dim','verminderd','1 b3 b5'],
+['aug','overmatig','1 3 #5'],['6','sext','1 3 5 6'],['m6','mineur sext','1 b3 5 6'],['add9','add9','1 3 5 9'],
+['m(add9)','mineur add9','1 b3 5 9'],['9','dominant none','1 3 5 b7 9'],['maj9','grote none','1 3 5 7 9'],
+['m9','mineur none','1 b3 5 b7 9'],['m7♭5','halfverminderd','1 b3 b5 b7'],['dim7','verminderd septiem','1 b3 b5 bb7'],
+['7sus4','septiem sus4','1 4 5 b7'],['9sus4','none sus4','1 4 5 b7 9'],['6/9','zes-negen','1 3 5 6 9'],
+['m6/9','mineur zes-negen','1 b3 5 6 9'],['add11','add11','1 3 5 11'],['m(add11)','mineur add11','1 b3 5 11'],
+['m(maj7)','mineur grote septiem','1 b3 5 7'],['7♭9','septiem ♭9','1 3 5 b7 b9'],['7♯9','septiem ♯9','1 3 5 b7 #9'],
+['7♭5','septiem ♭5','1 3 b5 b7'],['7♯5','overmatig septiem','1 3 #5 b7'],['maj7♯5','overmatig grote septiem','1 3 #5 7'],
+['11','dominant undecime','1 3 5 b7 9 11'],['m11','mineur undecime','1 b3 5 b7 9 11'],['13','dominant tredecime','1 3 5 b7 9 13'],
+['13','dominant tredecime','1 3 b7 13'],['maj13','grote tredecime','1 3 5 7 9 13'],['m13','mineur tredecime','1 b3 5 b7 9 13'],
+['7♯11','septiem ♯11','1 3 5 b7 #11'],['maj7♯11','grote septiem ♯11','1 3 5 7 #11'],['7♭13','septiem ♭13','1 3 5 b7 b13'],
+['maj7sus2','grote septiem sus2','1 2 5 7'],['sus2sus4','sus2 sus4','1 2 4 5']
+];
+const BY=new Map();
+const addT=(s,n,labels,rank,no5)=>{let m=0;labels.forEach(l=>m|=1<<semi(l));if(!BY.has(m))BY.set(m,[]);BY.get(m).push({s,n,labels,rank,no5})};
+T.forEach(([s,n,ls],i)=>{const L=ls.split(' ');addT(s,n,L,i*.1,false);
+  if(L.length>=4&&L.includes('5')&&(L.includes('b7')||L.includes('7')))addT(s,n,L.filter(x=>x!=='5'),i*.1,true)});
+const match=(pcs,bass,extra)=>{let best=null;
+  for(const r of pcs){let m=0;pcs.forEach(p=>m|=1<<((p-r+12)%12));const c=BY.get(m);if(!c)continue;
+    for(const t of c){const s=t.rank+(bass!==null&&r!==bass?4:0)+(t.no5?1:0)+extra;if(!best||s<best.score)best={type:'chord',root:r,t,score:s}}}
+  return best};
+const detect=notes=>{
+  if(!notes.length)return null;
+  const bass=notes[0]%12,pcs=[...new Set(notes.map(n=>n%12))];
+  if(pcs.length===1)return{type:'note',root:bass};
+  if(pcs.length===2){const o=pcs.find(p=>p!==bass);return{type:'iv',root:bass,other:o,d:(o-bass+12)%12}}
+  let a=match(pcs,bass,0),b=null;
+  if(pcs.length>=4){b=match(pcs.filter(p=>p!==bass),null,4.5);if(b)b.slash=bass}
+  const r=(a&&b)?(b.score<a.score?b:a):(a||b);
+  if(r){r.bass=r.slash??bass;return r}
+  return{type:'unk',pcs,bass};
+};
+
+/* ---------- toonladders ---------- */
+const SCALES=[
+['Majeur (Ionisch)',[0,2,4,5,7,9,11]],['Natuurlijk mineur (Aeolisch)',[0,2,3,5,7,8,10]],['Dorisch',[0,2,3,5,7,9,10]],
+['Frygisch',[0,1,3,5,7,8,10]],['Lydisch',[0,2,4,6,7,9,11]],['Mixolydisch',[0,2,4,5,7,9,10]],['Locrisch',[0,1,3,5,6,8,10]],
+['Harmonisch mineur',[0,2,3,5,7,8,11]],['Melodisch mineur',[0,2,3,5,7,9,11]],['Harmonisch majeur',[0,2,4,5,7,8,11]],
+['Majeur pentatonisch',[0,2,4,7,9]],['Mineur pentatonisch',[0,3,5,7,10]],['Blues (mineur)',[0,3,5,6,7,10]],['Blues (majeur)',[0,2,3,4,7,9]],
+['Lydisch dominant',[0,2,4,6,7,9,10]],['Frygisch dominant',[0,1,4,5,7,8,10]],['Mixolydisch ♭6',[0,2,4,5,7,8,10]],
+['Dorisch ♭2',[0,1,3,5,7,9,10]],['Lydisch overmatig',[0,2,4,6,8,9,11]],['Locrisch ♮2',[0,2,3,5,6,8,10]],
+['Alterated (superlocrisch)',[0,1,3,4,6,8,10]],['Oekraïens dorisch',[0,2,3,6,7,9,10]],['Hongaars mineur',[0,2,3,6,7,8,11]],
+['Dubbel harmonisch',[0,1,4,5,7,8,11]],['Napolitaans mineur',[0,1,3,5,7,8,11]],['Napolitaans majeur',[0,1,3,5,7,9,11]],
+['Perzisch',[0,1,4,5,6,8,11]],['Enigmatisch',[0,1,4,6,8,10,11]],['Heletoon',[0,2,4,6,8,10]],
+['Verminderd (heel-half)',[0,2,3,5,6,8,9,11]],['Verminderd (half-heel)',[0,1,3,4,6,7,9,10]],['Bebop dominant',[0,2,4,5,7,9,10,11]],
+['Bebop majeur',[0,2,4,5,7,8,9,11]],['Hirajoshi',[0,2,3,7,8]],['In (Japans)',[0,1,5,7,8]],['Egyptisch (sus)',[0,2,5,7,10]],
+['Prometheus',[0,2,4,6,9,10]],['Chromatisch',[0,1,2,3,4,5,6,7,8,9,10,11]]];
+const KEYS=[['C',0,0],['C♯',1,0],['D♭',1,1],['D',2,1],['D♯',3,1],['E♭',3,2],['E',4,2],['F',5,3],['F♯',6,3],['G♭',6,4],['G',7,4],['G♯',8,4],['A♭',8,5],['A',9,5],['A♯',10,5],['B♭',10,6],['B',11,6]];
+
+/* ---------- staat ---------- */
+const $=id=>document.getElementById(id);
+let S={key:0,scale:0,sev:false,sus:true,showScale:true,snd:false,range:'88',input:'all',thru:''};
+try{Object.assign(S,JSON.parse(localStorage.getItem('akkoordwacht')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('akkoordwacht',JSON.stringify(S))}catch(e){}};
+const held=new Set(),sust=new Set(),latch=new Set();let pedal=false,preview=new Set(),pvTimer;
+let K={}; // key context
+const ctx=()=>{
+  const [kn,kpc,kl]=KEYS[S.key],iv=SCALES[S.scale][1],map=new Map();
+  if(iv.length===7)iv.forEach((x,i)=>map.set((kpc+x)%12,spellL((kpc+x)%12,(kl+i)%7)));
+  let pref=kn.includes('♭')||kn==='F'?FL:kn.includes('♯')?SH:MX;
+  if(iv.length===7){const v=[...map.values()].join('');pref=v.includes('♭')?FL:v.includes('♯')?SH:MX}
+  if(iv.length!==7)iv.forEach(x=>{const p=(kpc+x)%12;map.set(p,spellL(p,pref[p]))});
+  K={kn,kpc,kl,iv,map,pref,set:new Set(iv.map(x=>(kpc+x)%12))};
+};
+const nm=pc=>K.map.get(pc)??spellL(pc,K.pref[pc]);
+const rootLetter=pc=>{const s=K.map.get(pc);return s?LET.indexOf(s[0]):K.pref[pc]};
+const degLbl=pc=>pl(CHL[(pc-K.kpc+12)%12]);
+
+/* ---------- akkoord-weergave ---------- */
+const spellChord=r=>{const rl=rootLetter(r.root);const notes=r.t.labels.map(l=>{const pc=(r.root+semi(l))%12;return{l,pc,name:spellL(pc,(rl+off(l))%7)}});return notes};
+const roman=r=>{
+  const R=['I','II','III','IV','V','VI','VII'],CH=['I','♭II','II','♭III','III','IV','♯IV','V','♭VI','VI','♭VII','VII'];
+  const i=K.iv.length===7?K.iv.findIndex(x=>(K.kpc+x)%12===r.root):-1;
+  let b=i>=0?R[i]:CH[(r.root-K.kpc+12)%12],s=r.t.s;const L=r.t.labels,mi=L.includes('b3')&&!L.includes('3');
+  if(s==='dim')return b.toLowerCase()+'°';if(s==='dim7')return b.toLowerCase()+'°7';if(s==='m7♭5')return b.toLowerCase()+'ø7';
+  if(s==='aug')return b+'+';if(mi){b=b.toLowerCase();s=s.replace(/^m/,'')}return b+s;
+};
+const INV={'1':'grondligging','3':'1e omkering','b3':'1e omkering','5':'2e omkering','b5':'2e omkering','#5':'2e omkering','b7':'3e omkering','7':'3e omkering','bb7':'3e omkering','6':'3e omkering'};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let chordSpell=new Map(),lastSym='',histTimer,hist=[];
+const activeNotes=()=>{const s=new Set([...held,...latch]);if(S.sus)sust.forEach(n=>s.add(n));return [...s].sort((a,b)=>a-b)};
+const symbolOf=(r)=>{
+  if(!r)return'';if(r.type==='note')return nm(r.root);
+  if(r.type==='iv')return r.d===7?nm(r.root)+'5':nm(r.root)+'–'+nm(r.other);
+  if(r.type==='unk')return'?';
+  const sp=spellChord(r);const rn=sp[0].name;let s=rn+r.t.s;
+  if(r.bass!==r.root){const bn=sp.find(n=>n.pc===r.bass)?.name??nm(r.bass);s+='/'+bn}return s;
+};
+const render=()=>{
+  const notes=activeNotes(),r=detect(notes);chordSpell=new Map();
+  const sym=$('sym'),full=$('full'),meta=$('meta'),tbl=$('tbl');
+  $('played').textContent=notes.length?'Gespeeld: '+notes.map(n=>nm(n%12)+(Math.floor(n/12)-1)).join(' '):'';
+  setTray(r?symbolOf(r):'—');
+  if(!r){sym.textContent='—';sym.className='sym idle';full.textContent='Speel een akkoord op je keyboard of klik op de toetsen hieronder';meta.innerHTML='';tbl.innerHTML='';lastSym='';drawKeys();markDia(null);return}
+  sym.className='sym';const s=symbolOf(r);sym.textContent=s;
+  let rows=[],m='';
+  const row=(n,lbl,iname,pc)=>{const inS=K.set.has(pc);return `<tr><td class="n">${esc(n)}</td><td>${esc(lbl)} <span style="color:var(--mu)">${esc(iname)}</span></td><td class="${inS?'in':'oo'}">${esc(degLbl(pc))} ${inS?'✓':'✕'}</td></tr>`};
+  if(r.type==='note'){full.textContent='Losse noot';rows.push(row(nm(r.root),'1','',r.root))}
+  else if(r.type==='iv'){full.textContent=IVN[r.d][0].toUpperCase()+IVN[r.d].slice(1)+' ('+r.d+' halve tonen)';rows.push(row(nm(r.root),'','onderste noot',r.root),row(nm(r.other),'','',r.other))}
+  else if(r.type==='unk'){full.textContent='Geen bekend akkoord – noten van onder naar boven:';r.pcs.forEach(pc=>rows.push(row(nm(pc),pl(CHL[(pc-r.bass+12)%12]),'vanaf bas',pc)))}
+  else{
+    const sp=spellChord(r);sp.forEach(n=>chordSpell.set(n.pc,n.name));
+    const bl=sp.find(n=>n.pc===r.bass);
+    let inv=r.slash!=null?'met '+nm(r.bass)+' in de bas':bl?(INV[bl.l]||pl(bl.l)+' in de bas'):'';
+    full.textContent=sp[0].name+' '+r.t.n+(r.t.no5?' (zonder kwint)':'');
+    m=`<span>${esc(inv)}</span><span>In ${esc(K.kn)} ${esc(SCALES[S.scale][0].toLowerCase())}: <span class="rn">${esc(roman(r))}</span></span>`;
+    sp.forEach(n=>rows.push(row(n.name,pl(n.l),INAME[n.l]||'',n.pc)));
+    if(r.slash!=null)rows.push(row(nm(r.slash),pl(CHL[(r.slash-r.root+12)%12]),'bastoon',r.slash));
+  }
+  meta.innerHTML=m;
+  tbl.innerHTML=`<table><thead><tr><th>Noot</th><th>Interval</th><th>Trap in toonsoort</th></tr></thead><tbody>${rows.join('')}</tbody></table>`;
+  drawKeys();markDia(r);
+  if(r.type==='chord'&&s!==lastSym){clearTimeout(histTimer);const snap=[...notes];histTimer=setTimeout(()=>{if(hist[0]?.s!==s){hist.unshift({s,n:snap});hist=hist.slice(0,16);drawHist()}},300)}
+  lastSym=s;
+};
+let raf=0;const sched=()=>{if(raf)return;const go=()=>{raf=0;render()};raf=document.hidden?setTimeout(go,0):requestAnimationFrame(go)};
+const drawHist=()=>{$('hist').innerHTML=hist.map((h,i)=>`<button data-h="${i}">${esc(h.s)}</button>`).join('')};
+$('hist').addEventListener('click',e=>{const b=e.target.closest('button');if(b)audition(hist[+b.dataset.h].n)});
+
+/* ---------- klavier ---------- */
+const isB=m=>[1,3,6,8,10].includes(m%12);
+let keyEls=new Map();
+const buildKb=()=>{
+  const [lo,hi]=S.range==='61'?[36,96]:S.range==='49'?[48,96]:[21,108];
+  let wc=0;for(let m=lo;m<=hi;m++)if(!isB(m))wc++;
+  const W=100/wc,bw=W*.62;let wi=0,h='';
+  for(let m=lo;m<=hi;m++){
+    if(isB(m))h+=`<div class="k b" data-m="${m}" style="left:${wi*W-bw/2}%;width:${bw}%"></div>`;
+    else{h+=`<div class="k w" data-m="${m}" style="left:${wi*W}%;width:${W}%"></div>`;wi++}
+  }
+  $('kb').innerHTML=h;keyEls=new Map([...$('kb').children].map(el=>[+el.dataset.m,el]));drawKeys();
+};
+const drawKeys=()=>{
+  const on=new Set(activeNotes());
+  keyEls.forEach((el,m)=>{const pc=m%12,inS=K.set.has(pc);
+    el.classList.toggle('sc',S.showScale&&inS&&K.iv.length<12);el.classList.toggle('kr',S.showScale&&pc===K.kpc);
+    el.classList.toggle('on',on.has(m));el.classList.toggle('ou',on.has(m)&&!inS);el.classList.toggle('pv',preview.has(m)&&!on.has(m));
+    el.textContent=on.has(m)||preview.has(m)?(chordSpell.get(pc)||nm(pc)):(pc===0?'C'+(m/12-1):'');
+  });
+};
+$('kb').addEventListener('pointerdown',e=>{const el=e.target.closest('.k');if(!el)return;const m=+el.dataset.m;
+  if(latch.has(m))latch.delete(m);else{latch.add(m);pluck([m],.9)}sched()});
+const clear=()=>{latch.clear();held.clear();sust.clear();sched()};
+$('clr').onclick=clear;addEventListener('keydown',e=>{if(e.key==='Escape')clear()});
+
+/* ---------- geluid ---------- */
+let ac=null,master;
+const AC=()=>{if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=.22;master.connect(ac.destination)}if(ac.state==='suspended')ac.resume();return ac};
+const vStart=(m,vel=.8)=>{const a=AC(),t=a.currentTime,f=440*2**((m-69)/12);
+  const g=a.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.35*vel,t+.01);g.gain.exponentialRampToValueAtTime(.1*vel+.001,t+1.5);
+  const lp=a.createBiquadFilter();lp.type='lowpass';lp.frequency.value=Math.min(9000,f*6);
+  const o1=a.createOscillator(),o2=a.createOscillator(),g2=a.createGain();o1.type='triangle';o2.type='sine';o1.frequency.value=f;o2.frequency.value=f*2;g2.gain.value=.25;
+  o1.connect(lp);o2.connect(g2).connect(lp);lp.connect(g).connect(master);o1.start(t);o2.start(t);return{g,o:[o1,o2]}};
+const vStop=(v,rel=.35)=>{if(!v)return;const t=ac.currentTime;const cur=Math.max(v.g.gain.value,.0001);v.g.gain.cancelScheduledValues(t);v.g.gain.setValueAtTime(cur,t);v.g.gain.exponentialRampToValueAtTime(.0001,t+rel);v.o.forEach(o=>o.stop(t+rel+.05))};
+const pluck=(ns,dur=1.2,stag=0)=>{try{ns.forEach((m,i)=>setTimeout(()=>{const v=vStart(m,.7);setTimeout(()=>vStop(v,.4),dur*1000)},i*stag))}catch(e){}};
+const audition=(ns,stag=0)=>{clearTimeout(pvTimer);preview=new Set(ns);drawKeys();pluck(ns,1.3,stag);pvTimer=setTimeout(()=>{preview=new Set();drawKeys()},1300+ns.length*stag)};
+const voices=new Map();
+
+/* ---------- toonsoort UI ---------- */
+$('keySel').innerHTML=KEYS.map((k,i)=>`<option value="${i}">${k[0]}</option>`).join('');
+$('scaleSel').innerHTML=SCALES.map((s,i)=>`<option value="${i}">${s[0]}</option>`).join('');
+let diaList=[];
+const drawScale=()=>{
+  ctx();
+  $('scaleNotes').innerHTML=K.iv.map(x=>{const pc=(K.kpc+x)%12;return `<span data-pc="${pc}" class="${pc===K.kpc?'r':''}">${esc(nm(pc))}</span>`}).join('');
+  diaList=[];
+  if(K.iv.length===7){
+    for(let i=0;i<7;i++){const n=[0,2,4].concat(S.sev?[6]:[]).map(j=>{const k=i+j;return 48+K.kpc+K.iv[k%7]+12*Math.floor(k/7)});
+      const r=detect(n);diaList.push({n,r,pcs:new Set(n.map(x=>x%12))})}
+    $('dia').innerHTML=diaList.map((d,i)=>`<button data-d="${i}"><span class="r">${d.r&&d.r.type==='chord'?esc(roman(d.r)):'?'}</span><span class="c">${esc(symbolOf(d.r))}</span></button>`).join('');
+    $('diaNote').textContent='Klik om te beluisteren, hover om op het klavier te zien.';
+  }else{$('dia').innerHTML='';$('diaNote').textContent='Diatonische akkoorden worden getoond voor toonladders met 7 tonen.'}
+  buildKbIfNeeded();sched();
+};
+let builtRange='';const buildKbIfNeeded=()=>{if(builtRange!==S.range){builtRange=S.range;buildKb()}};
+const markDia=r=>{const pcs=new Set(activeNotes().map(n=>n%12));
+  [...$('dia').children].forEach((b,i)=>{const d=diaList[i];b.classList.toggle('on',!!r&&d.pcs.size===pcs.size&&[...pcs].every(p=>d.pcs.has(p)))});
+  [...$('scaleNotes').children].forEach(s=>s.classList.toggle('hit',pcs.has(+s.dataset.pc)))};
+$('dia').addEventListener('click',e=>{const b=e.target.closest('button');if(b)audition(diaList[+b.dataset.d].n)});
+$('dia').addEventListener('mouseover',e=>{const b=e.target.closest('button');if(b){preview=new Set(diaList[+b.dataset.d].n);drawKeys()}});
+$('dia').addEventListener('mouseleave',()=>{preview=new Set();drawKeys()});
+$('playScale').onclick=()=>{const n=K.iv.map(x=>60+K.kpc+x);n.push(72+K.kpc);audition(n,220)};
+const bind=(id,k,ev='change',fn)=>{const el=$(id);if(el.type==='checkbox')el.checked=S[k];else el.value=S[k];
+  el.addEventListener(ev,()=>{S[k]=el.type==='checkbox'?el.checked:(isNaN(+el.value)||k==='range'||k==='input'||k==='thru'?el.value:+el.value);save();fn?fn():sched()})};
+bind('keySel','key','change',drawScale);bind('scaleSel','scale','change',drawScale);bind('sev','sev','change',drawScale);
+bind('optSus','sus');bind('optScale','showScale');bind('optSnd','snd','change',()=>{if(!S.snd){voices.forEach(v=>vStop(v));voices.clear()}});
+bind('rangeSel','range','change',drawScale);
+
+/* ---------- MIDI ---------- */
+let midi=null,thru=null;
+const warn=t=>{$('warn').style.display=t?'block':'none';$('warn').textContent=t||''};
+const onMsg=e=>{
+  const d=e.data,st=d[0];if(thru)try{thru.send(d)}catch(x){}
+  if(st>=0xF0)return;
+  if(S.input!=='all'&&e.target.id!==S.input)return;
+  const c=st&0xF0,n=d[1],v=d[2];
+  if(c===0x90&&v>0){held.add(n);sust.delete(n);if(S.snd){vStop(voices.get(n),.05);voices.set(n,vStart(n,v/127))}}
+  else if(c===0x80||(c===0x90&&v===0)){held.delete(n);if(pedal)sust.add(n);if(S.snd&&!pedal){vStop(voices.get(n));voices.delete(n)}}
+  else if(c===0xB0&&n===64){pedal=v>=64;if(!pedal){sust.forEach(x=>{if(!held.has(x)&&voices.has(x)){vStop(voices.get(x));voices.delete(x)}});sust.clear()}}
+  else if(c===0xB0&&(n===120||n===123)){held.clear();sust.clear()}
+  else return;
+  sched();
+};
+const refreshPorts=()=>{
+  const ins=[...midi.inputs.values()],outs=[...midi.outputs.values()];
+  $('inSel').innerHTML='<option value="all">Alle ingangen</option>'+ins.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
+  $('outSel').innerHTML='<option value="">Uit</option>'+outs.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
+  $('inSel').value=ins.some(p=>p.id===S.input)?S.input:'all';$('outSel').value=outs.some(p=>p.id===S.thru)?S.thru:'';
+  ins.forEach(p=>p.onmidimessage=onMsg);thru=S.thru?midi.outputs.get(S.thru)||null:null;
+  $('dot').classList.toggle('on',ins.length>0);
+  $('mst').textContent=ins.length?ins.length+' MIDI-ingang'+(ins.length>1?'en':'')+' actief':'Geen MIDI-apparaat gevonden';
+};
+$('inSel').onchange=e=>{S.input=e.target.value;save();held.clear();sust.clear();sched()};
+$('outSel').onchange=e=>{S.thru=e.target.value;save();thru=S.thru&&midi?midi.outputs.get(S.thru)||null:null};
+const connect=async()=>{
+  if(!navigator.requestMIDIAccess){warn('Deze browser ondersteunt geen Web MIDI. Gebruik Chrome of Edge. Met de muis werkt alles wel.');return}
+  try{midi=await navigator.requestMIDIAccess({sysex:false});warn('');midi.onstatechange=refreshPorts;refreshPorts();$('conBtn').style.display='none'}
+  catch(e){warn('MIDI-toegang geweigerd of geblokkeerd in deze weergave. Open het HTML-bestand los in Chrome of Edge en sta MIDI toe. Met de muis werkt alles wel.')}
+};
+$('conBtn').onclick=connect;
+
+/* ---------- desktop-app & menubalk ---------- */
+var desk=null,trayOn=false,traySym=null;
+function drawIcon(px,tray){
+  const c=document.createElement('canvas');c.width=c.height=px;const g=c.getContext('2d'),u=px/32;
+  if(!tray){g.fillStyle='#151a23';g.beginPath();g.roundRect(0,0,px,px,px*.22);g.fill()}
+  const x0=tray?2*u:6*u,w=tray?28*u:20*u,y0=tray?5*u:7*u,h=tray?22*u:18*u,kw=w/4;
+  g.fillStyle=tray?'#000':'#eef1f6';for(let i=0;i<4;i++)g.fillRect(x0+i*kw+u*.6,y0,kw-u*1.2,h);
+  g.fillStyle=tray?'rgba(0,0,0,0)':'#151a23';
+  if(tray){g.globalCompositeOperation='destination-out';g.fillStyle='#000'}
+  [1,2,3].forEach(i=>g.fillRect(x0+i*kw-kw*.32,y0,kw*.64,h*.58));
+  g.globalCompositeOperation='source-over';
+  if(!tray){g.fillStyle='#ffb43a';g.fillRect(x0+kw+u*.6,y0+h*.62,kw-u*1.2,h*.38)}
+  return c.toDataURL('image/png');
+}
+function setTray(s){
+  if(!trayOn||s===traySym)return;traySym=s;
+  desk.tray.set({icon:drawIcon(36,true),title:' '+String(s).slice(0,28),toolTip:'Huidig akkoord',
+    menu:[{label:'Toon Akkoordwacht',click:()=>desk.window.show().catch(()=>{})},{label:'Wissen',click:clear}]}).catch(()=>{trayOn=false});
+}
+const enableTray=()=>{trayOn=true;traySym=null;$('deskBtn').hidden=true;render()};
+(async()=>{
+  if(!window.claude||!window.claude.use)return;
+  try{desk=await window.claude.use('desktop')}catch(e){return}
+  if(!desk)return;const b=$('deskBtn');
+  if(!desk.tray){
+    const st=await desk.install.state().catch(()=>'unavailable');
+    if(st==='available'||(st==='installed'&&desk.install.open)){
+      b.textContent=st==='available'?'Installeer als app':'Open app';b.hidden=false;
+      b.onclick=()=>desk.install[st==='available'?'request':'open']().catch(()=>{});
+    }
+    return;
+  }
+  desk.app.dock.setIcon(drawIcon(256,false)).catch(()=>{});
+  const p=await desk.permissions.state('menu-bar').catch(()=>'unavailable');
+  if(p==='granted')return enableTray();
+  if(p==='unavailable')return;
+  b.textContent='Akkoord in menubalk';b.hidden=false;
+  b.onclick=async()=>{try{
+    if(p==='denied')await desk.permissions.manage();
+    const r=await desk.permissions.request(['menu-bar']);if(r['menu-bar']==='granted')enableTray();
+  }catch(e){}};
+})();
+
+drawScale();connect();
+}
+</script>
+</body>
+</html>
