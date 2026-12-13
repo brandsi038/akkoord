@@ -4,28 +4,28 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Akkoordwacht</title>
-<meta name="claude:search" content="Akkoordwacht is a browser tool that reads a MIDI keyboard and names the chord being played, with inversion, intervals and scale degrees. It shows an 88-key on-screen piano, a key and scale picker with over 35 scales and modes, and clickable diatonic chords. Dark stage-like look with amber highlights. Similar to a chord detector or chord finder app.">
+<meta name="claude:search" content="Akkoordwacht is a browser tool that reads a MIDI keyboard and names the chord being played, with inversion, intervals and scale degrees. It shows an 88-key on-screen piano, a key and scale picker with over 35 scales and modes, and clickable diatonic chords. Matte black hardware-controller look with cyan highlights and glowing pads. Similar to a chord detector or chord finder app.">
 <script type="application/json" id="claude-artifacts-manifest">{"permissions": ["menu-bar"]}</script>
 <link rel="preconnect"href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#0d1016;--p:#151a23;--p2:#1c2230;--ln:#2a3242;--ink:#eef1f6;--mu:#8c96aa;--ac:#ffb43a;--out:#ff6b8a;--sc:#2b3a55;--kr:#ffb43a}
+:root{color-scheme:dark;--bg:#09090a;--p:#121214;--p2:#1a1a1d;--ln:#2a2a2f;--ink:#f2f3f5;--mu:#8d8f98;--ac:#00e5d4;--out:#ff4fa3;--sc:#1f3b3a;--kr:#00e5d4;--scr:#040506}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
-h1,h2,.sym{font-family:"Space Grotesk",Inter,sans-serif}
-select,button{font:inherit;color:var(--ink);background:var(--p2);border:1px solid var(--ln);border-radius:8px;padding:8px 10px;min-height:40px}
-button{cursor:pointer}button:hover{border-color:#46506a}
+body{margin:0;background:radial-gradient(1200px 500px at 50% -200px,#1b1b1f,transparent),var(--bg);color:var(--ink);font:15px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2,.sym{font-family:"Barlow Condensed",Barlow,sans-serif}
+select,button{font:inherit;color:var(--ink);background:linear-gradient(#1f1f23,#161619);border:1px solid var(--ln);border-radius:6px;padding:8px 10px;min-height:40px;box-shadow:inset 0 1px 0 #ffffff0d,0 1px 2px #0008}
+button{cursor:pointer}button:hover{border-color:#3d3d44}button:active{transform:translateY(1px)}
 :focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <style>
-header{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:12px 20px;border-bottom:1px solid var(--ln)}
-header h1{font-size:20px;margin:0 auto 0 0;letter-spacing:.2px}
+header{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:12px 20px;border-bottom:1px solid #000;box-shadow:0 1px 0 #ffffff0a;background:#0e0e10}
+header h1{font-size:24px;font-weight:700;margin:0 auto 0 0;letter-spacing:.5px}
 header h1 b{color:var(--ac)}
 .st{display:flex;gap:8px;align-items:center;color:var(--mu);font-size:13px}
-.dot{width:9px;height:9px;border-radius:50%;background:#555}.dot.on{background:#4ade80;box-shadow:0 0 8px #4ade80}
+.dot{width:9px;height:9px;border-radius:50%;background:#555}.dot.on{background:var(--ac);box-shadow:0 0 8px var(--ac)}
 .ctl{display:flex;gap:6px;align-items:center;color:var(--mu);font-size:13px}
 .tg{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--mu);cursor:pointer}
 .tg input{accent-color:var(--ac);width:16px;height:16px}
@@ -44,29 +44,32 @@ header h1 b{color:var(--ac)}
 <style>
 main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px;padding:16px 20px;max-width:1400px;margin:0 auto}
 @media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
-.card{background:var(--p);border:1px solid var(--ln);border-radius:14px;padding:18px}
-.sym{font-size:clamp(56px,9vw,104px);font-weight:700;line-height:1;margin:4px 0 10px;color:var(--ac);word-break:break-word}
-.sym.idle{color:#3a4458}
+.card{background:linear-gradient(#151517,#101012);border:1px solid #000;border-radius:10px;padding:18px;box-shadow:inset 0 1px 0 #ffffff0d,0 8px 24px #0006}
+.screen{background:var(--scr);border-radius:8px;padding:16px 18px;box-shadow:inset 0 0 0 1px #000,inset 0 2px 12px #000,0 0 0 4px #1c1c20,0 0 0 5px #000}
+.sym{font-size:clamp(64px,10vw,120px);font-weight:600;line-height:1;margin:4px 0 10px;color:var(--ac);word-break:break-word;text-shadow:0 0 18px #00e5d466}
+.sym.idle{color:#1e3634;text-shadow:none}
 .full{font-size:19px;font-weight:600}
 .meta{color:var(--mu);margin-top:4px;display:flex;flex-wrap:wrap;gap:6px 14px}
-.rn{display:inline-block;background:var(--p2);border:1px solid var(--ln);border-radius:6px;padding:1px 8px;color:var(--ink);font-family:"Space Grotesk";font-weight:700}
+.rn{display:inline-block;border:1px solid var(--ac);border-radius:4px;padding:0 8px;color:var(--ac);font-family:"Barlow Condensed";font-weight:600;font-size:16px}
 table{width:100%;border-collapse:collapse;margin-top:16px;font-size:14px}
 th{text-align:left;color:var(--mu);font-weight:400;font-size:12px;padding:6px 8px;border-bottom:1px solid var(--ln)}
-td{padding:7px 8px;border-bottom:1px solid #1f2633}
-td.n{font-family:"Space Grotesk";font-weight:700;font-size:17px}
-.in{color:#7ee2a8}.oo{color:var(--out)}
+td{padding:7px 8px;border-bottom:1px solid #16181b}
+td.n{font-family:"Barlow Condensed";font-weight:600;font-size:19px}
+.in{color:var(--ac)}.oo{color:var(--out)}
 .played{margin-top:12px;color:var(--mu);font-size:13px}
 .hist{display:flex;gap:6px;flex-wrap:wrap;margin-top:14px;min-height:36px}
-.hist button{min-height:34px;padding:4px 10px;font-family:"Space Grotesk";font-weight:700}
+.hist button{min-height:34px;padding:4px 10px;font-family:"Barlow Condensed";font-weight:600;font-size:16px}
 .hl{font-size:12px;color:var(--mu);margin-top:16px}
 </style>
 <main>
 <section class="card" aria-live="polite">
+ <div class="screen">
   <div class="sym idle" id="sym">—</div>
   <div class="full" id="full">Speel een akkoord op je keyboard of klik op de toetsen hieronder</div>
   <div class="meta" id="meta"></div>
   <div id="tbl"></div>
   <div class="played" id="played"></div>
+ </div>
   <div class="hl">Geschiedenis (klik om te beluisteren)</div>
   <div class="hist" id="hist"></div>
 </section>
@@ -76,14 +79,16 @@ td.n{font-family:"Space Grotesk";font-weight:700;font-size:17px}
 .row select{flex:1 1 140px}
 h2{font-size:17px;margin:0 0 10px}
 .sn{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
-.sn span{background:var(--sc);border-radius:6px;padding:3px 9px;font-family:"Space Grotesk";font-weight:700}
-.sn span.r{background:var(--kr);color:#1a1205}
-.sn span.hit{outline:2px solid #7ee2a8}
-.dia{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px;margin-top:10px}
-.dia button{display:flex;flex-direction:column;align-items:center;padding:8px 4px;min-height:60px}
-.dia .r{font-size:12px;color:var(--mu)}
-.dia .c{font-family:"Space Grotesk";font-weight:700;font-size:17px}
-.dia button.on{border-color:var(--ac);background:#2c2414}
+.sn span{background:#1a1a1d;border:1px solid #000;border-radius:4px;padding:3px 10px;font-family:"Barlow Condensed";font-weight:600;font-size:16px;box-shadow:inset 0 1px 0 #ffffff10}
+.sn span.r{color:var(--ac);border-color:var(--ac)}
+.sn span.hit{background:var(--ac);color:#001a18;box-shadow:0 0 10px #00e5d488}
+.dia{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:10px;margin-top:10px}
+.dia button{display:flex;flex-direction:column;align-items:center;justify-content:center;aspect-ratio:1;padding:6px;border-radius:8px;background:radial-gradient(circle at 50% 120%,color-mix(in srgb,var(--c) 28%,transparent),transparent 70%),#151518;border:1px solid #000;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 45%,transparent),inset 0 1px 0 #ffffff12,0 2px 4px #0009;transition:background .12s,box-shadow .12s}
+.dia button:hover{box-shadow:inset 0 0 0 1px var(--c),0 0 12px color-mix(in srgb,var(--c) 40%,transparent)}
+.dia .r{font-size:13px;color:var(--mu)}
+.dia .c{font-family:"Barlow Condensed";font-weight:600;font-size:21px}
+.dia button.on{background:var(--c);color:#050506;box-shadow:0 0 18px var(--c)}
+.dia button.on .r{color:#050506b0}
 .opts{display:flex;flex-wrap:wrap;gap:10px 18px;margin-top:14px;padding-top:12px;border-top:1px solid var(--ln)}
 .note{font-size:13px;color:var(--mu);margin-top:8px}
 </style>
@@ -113,15 +118,15 @@ h2{font-size:17px;margin:0 0 10px}
 <style>
 .kbw{padding:0 20px 20px;max-width:1400px;margin:0 auto}
 .kbh{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;color:var(--mu);font-size:13px;flex-wrap:wrap;gap:8px}
-.kb{position:relative;height:clamp(110px,16vw,170px);user-select:none;touch-action:manipulation;background:#000;border-radius:8px;overflow:hidden}
+.kb{position:relative;height:clamp(110px,16vw,170px);user-select:none;touch-action:manipulation;background:#000;border-radius:0 0 6px 6px;overflow:hidden;border-top:6px solid #0a0a0b;box-shadow:0 0 0 10px #121214,0 0 0 11px #000,0 12px 30px #000a;margin:10px 11px 0}
 .k{position:absolute;top:0;cursor:pointer;display:flex;align-items:flex-end;justify-content:center;font-size:10px;font-weight:600;padding-bottom:5px}
-.w{height:100%;background:#eceff4;border-right:1px solid #9aa3b2;color:#6b7385;border-radius:0 0 4px 4px}
-.b{height:62%;background:#1a1e27;z-index:2;color:#9aa3b2;border-radius:0 0 3px 3px;box-shadow:inset 0 -3px 0 #0006}
-.w.sc{background:#d3def0}.b.sc{background:#33476b}
+.w{height:100%;background:linear-gradient(#e9e9ec,#fbfbfc 85%,#dcdce0);border-right:1px solid #8f9096;color:#6f7078;border-radius:0 0 4px 4px}
+.b{height:62%;background:linear-gradient(#2a2a2e,#0d0d0f);z-index:2;color:#9a9ba3;border-radius:0 0 3px 3px;box-shadow:inset 0 -4px 0 #000,0 2px 3px #0008}
+.w.sc{background:linear-gradient(#d7f3f1,#eefcfb 85%,#cfe9e7)}.b.sc{background:linear-gradient(#1f4a48,#0d1f1e)}
 .w.kr{box-shadow:inset 0 -6px 0 var(--kr)}.b.kr{box-shadow:inset 0 -5px 0 var(--kr)}
-.k.on{background:var(--ac)!important;color:#1a1205}
-.k.on.ou{background:var(--out)!important;color:#2a0510}
-.k.pv{background:#5cc8ff!important;color:#00151f}
+.k.on{background:var(--ac)!important;color:#001a18;box-shadow:0 0 14px var(--ac)}
+.k.on.ou{background:var(--out)!important;color:#2a0514;box-shadow:0 0 14px var(--out)}
+.k.pv{background:#8a7bff!important;color:#0c0820}
 </style>
 <div class="kbw">
   <div class="kbh"><span>Klik toetsen aan/uit om akkoorden met de muis te bouwen. Esc wist.</span><button id="clr">Wissen</button></div>
@@ -312,7 +317,8 @@ const drawScale=()=>{
   if(K.iv.length===7){
     for(let i=0;i<7;i++){const n=[0,2,4].concat(S.sev?[6]:[]).map(j=>{const k=i+j;return 48+K.kpc+K.iv[k%7]+12*Math.floor(k/7)});
       const r=detect(n);diaList.push({n,r,pcs:new Set(n.map(x=>x%12))})}
-    $('dia').innerHTML=diaList.map((d,i)=>`<button data-d="${i}"><span class="r">${d.r&&d.r.type==='chord'?esc(roman(d.r)):'?'}</span><span class="c">${esc(symbolOf(d.r))}</span></button>`).join('');
+    const PAD=['#00e5d4','#3d8bff','#8a5cff','#ff4fa3','#ff8a3d','#ffd23d','#4ddb6a'];
+    $('dia').innerHTML=diaList.map((d,i)=>`<button data-d="${i}" style="--c:${PAD[i]}"><span class="r">${d.r&&d.r.type==='chord'?esc(roman(d.r)):'?'}</span><span class="c">${esc(symbolOf(d.r))}</span></button>`).join('');
     $('diaNote').textContent='Klik om te beluisteren, hover om op het klavier te zien.';
   }else{$('dia').innerHTML='';$('diaNote').textContent='Diatonische akkoorden worden getoond voor toonladders met 7 tonen.'}
   buildKbIfNeeded();sched();
@@ -368,14 +374,14 @@ $('conBtn').onclick=connect;
 var desk=null,trayOn=false,traySym=null;
 function drawIcon(px,tray){
   const c=document.createElement('canvas');c.width=c.height=px;const g=c.getContext('2d'),u=px/32;
-  if(!tray){g.fillStyle='#151a23';g.beginPath();g.roundRect(0,0,px,px,px*.22);g.fill()}
+  if(!tray){g.fillStyle='#121214';g.beginPath();g.roundRect(0,0,px,px,px*.22);g.fill()}
   const x0=tray?2*u:6*u,w=tray?28*u:20*u,y0=tray?5*u:7*u,h=tray?22*u:18*u,kw=w/4;
   g.fillStyle=tray?'#000':'#eef1f6';for(let i=0;i<4;i++)g.fillRect(x0+i*kw+u*.6,y0,kw-u*1.2,h);
   g.fillStyle=tray?'rgba(0,0,0,0)':'#151a23';
   if(tray){g.globalCompositeOperation='destination-out';g.fillStyle='#000'}
   [1,2,3].forEach(i=>g.fillRect(x0+i*kw-kw*.32,y0,kw*.64,h*.58));
   g.globalCompositeOperation='source-over';
-  if(!tray){g.fillStyle='#ffb43a';g.fillRect(x0+kw+u*.6,y0+h*.62,kw-u*1.2,h*.38)}
+  if(!tray){g.fillStyle='#00e5d4';g.fillRect(x0+kw+u*.6,y0+h*.62,kw-u*1.2,h*.38)}
   return c.toDataURL('image/png');
 }
 function setTray(s){
