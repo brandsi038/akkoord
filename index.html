@@ -16,7 +16,7 @@ h1,h2,.sym{font-family:"Barlow Condensed",Barlow,sans-serif}
 select,button{font:inherit;color:var(--ink);background:linear-gradient(#1f1f23,#161619);border:1px solid var(--ln);border-radius:6px;padding:8px 10px;min-height:40px;box-shadow:inset 0 1px 0 #ffffff0d,0 1px 2px #0008}
 button{cursor:pointer}button:hover{border-color:#3d3d44}button:active{transform:translateY(1px)}
 :focus-visible{outline:2px solid var(--ac);outline-offset:2px}
-body::before,body::after{content:"";position:fixed;top:0;bottom:0;width:9px;background:repeating-linear-gradient(0deg,#0000 0 6px,#00000022 6px 7px,#0000 7px 15px,#ffffff0a 15px 16px),linear-gradient(90deg,#4a2c18,#7b5232 45%,#5e3c22 70%,#3d2414);z-index:5;pointer-events:none;box-shadow:inset -1px 0 0 #0007}
+body::before,body::after{content:"";position:fixed;top:0;bottom:0;width:12px;background:linear-gradient(90deg,#0006,#ffffff14 45%,#0007),url(walnut.jpg) center/100% 100%,#4a2e1b;z-index:5;pointer-events:none;box-shadow:inset -1px 0 0 #000a}
 body::before{left:0}body::after{right:0;transform:scaleX(-1)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -122,7 +122,7 @@ h2{font-size:17px;margin:0 0 10px}
 <style>
 .kbw{padding:0 20px 20px;max-width:1400px;margin:0 auto}
 .kbh{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;color:var(--mu);font-size:13px;flex-wrap:wrap;gap:8px}
-.deck{padding:12px 30px 0;border-radius:8px;background:repeating-linear-gradient(0deg,#0000 0 6px,#00000022 6px 7px,#0000 7px 15px,#ffffff0a 15px 16px),linear-gradient(90deg,#4a2c18,#7b5232 45%,#5e3c22 70%,#3d2414) left/30px 100% no-repeat,repeating-linear-gradient(0deg,#0000 0 6px,#00000022 6px 7px,#0000 7px 15px,#ffffff0a 15px 16px),linear-gradient(90deg,#4a2c18,#7b5232 45%,#5e3c22 70%,#3d2414) right/30px 100% no-repeat,linear-gradient(#18181b,#101012);box-shadow:inset 0 1px 0 #ffffff0d,0 0 0 1px #000,0 12px 30px #000a}
+.deck{padding:12px 30px 0;border-radius:10px;background:linear-gradient(90deg,#000a,#ffffff1c 35%,#ffffff08 60%,#0009) left/30px 100% no-repeat,linear-gradient(90deg,#000a,#ffffff1c 35%,#ffffff08 60%,#0009) right/30px 100% no-repeat,url(walnut.jpg) left/30px 100% no-repeat,url(walnut.jpg) right/30px 100% no-repeat,linear-gradient(90deg,#4a2e1b 30px,#0000 30px calc(100% - 30px),#4a2e1b calc(100% - 30px)),linear-gradient(#18181b,#101012);box-shadow:inset 0 1px 0 #ffffff0d,0 0 0 1px #000,0 12px 30px #000a}
 .kb{position:relative;height:clamp(110px,16vw,170px);user-select:none;touch-action:manipulation;background:#000;border-radius:0 0 4px 4px;overflow:hidden;border-top:6px solid #0a0a0b;box-shadow:0 0 0 1px #000}
 .k{position:absolute;top:0;cursor:pointer;display:flex;align-items:flex-end;justify-content:center;font-size:10px;font-weight:600;padding-bottom:5px}
 .w{height:100%;background:linear-gradient(#e9e9ec,#fbfbfc 85%,#dcdce0);border-right:1px solid #8f9096;color:#6f7078;border-radius:0 0 4px 4px}
